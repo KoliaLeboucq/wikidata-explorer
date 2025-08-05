@@ -237,6 +237,9 @@ export class SparqlService {
         case 'demographics':
           data.demographics = results[index][0] || null;
           break;
+        default:
+          console.warn(`Type de requête inconnu: ${type}`);
+          break;
       }
     });
 
@@ -266,5 +269,22 @@ export class SparqlService {
     
     const results = await this.executeQuery(sparqlQuery);
     return results[0] || null;
+  }
+
+  // Méthode pour dédupliquer les résultats basée sur l'item.value
+  static deduplicateResults(results) {
+    if (!Array.isArray(results)) return results;
+    
+    const seen = new Set();
+    return results.filter(item => {
+      const itemId = item.item?.value;
+      if (!itemId) return true; // Garde les éléments sans ID
+      
+      if (seen.has(itemId)) {
+        return false; // Filtre les doublons
+      }
+      seen.add(itemId);
+      return true;
+    });
   }
 }

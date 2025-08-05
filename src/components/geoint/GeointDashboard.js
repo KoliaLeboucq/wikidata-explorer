@@ -34,7 +34,7 @@ const GeointDashboard = () => {
 
   useEffect(() => {
     getCountries();
-  }, []);
+  }, [getCountries]);
 
   // Fonction pour rafraichir avec debounce
   const handleConfigChange = useCallback(() => {
@@ -82,8 +82,8 @@ const GeointDashboard = () => {
             className="w-full p-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="">-- Choisir un pays ({countries.length} disponibles) --</option>
-            {countries.map((country) => (
-              <option key={country.country.value} value={country.country.value.split('/').pop()}>
+            {countries.map((country, idx) => (
+              <option key={`${country.country.value}-${idx}`} value={country.country.value.split('/').pop()}>
                 {country.countryLabel.value} {country.iso?.value ? `(${country.iso.value})` : ''}
               </option>
             ))}

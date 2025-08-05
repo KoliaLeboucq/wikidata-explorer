@@ -1,18 +1,41 @@
 // Service pour l'intégration Ollama LLM
 export class LLMService {
-  static OLLAMA_BASE_URL = 'http://localhost:11434';
+
+  
+  // Configuration directe vers Ollama
+  static OLLAMA_BASE_URL = 'http://192.168.1.220:11434/api';
   static MODEL_NAME = 'codellama:7b';
 
   // Test de connexion à Ollama
   static async isOllamaAvailable() {
+    if (!this.OLLAMA_BASE_URL) {
+      console.log('[LLM] Ollama désactivé - pas d\'URL configurée');
+      return false;
+    }
+    
     try {
-      const response = await fetch(`${this.OLLAMA_BASE_URL}/api/tags`);
+      // Test avec l'endpoint /generate qui existe vraiment
+      const response = await fetch(`${this.OLLAMA_BASE_URL}/generate`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: this.MODEL_NAME,
+          prompt: "test",
+          stream: false
+        })
+      });
+      console.log(`[LLM] Test connexion vers: ${this.OLLAMA_BASE_URL}/generate -> ${response.status}`);
+      
       return response.ok;
     } catch (error) {
-      console.warn('Ollama non disponible:', error.message);
+      console.error('[LLM] Erreur connexion:', error.message);
       return false;
     }
   }
+
 
   // Génération de requête SPARQL via LLM
   static async generateSparqlQuery(naturalLanguageQuery, context = {}) {
@@ -23,22 +46,29 @@ export class LLMService {
     const prompt = this.buildSparqlPrompt(naturalLanguageQuery, context);
     
     try {
-      const response = await fetch(`${this.OLLAMA_BASE_URL}/api/generate`, {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 secondes
+
+      const response = await fetch(`${this.OLLAMA_BASE_URL}/generate`, {
         method: 'POST',
+        mode: 'cors',
         headers: {
           'Content-Type': 'application/json',
         },
+        signal: controller.signal,
         body: JSON.stringify({
           model: this.MODEL_NAME,
           prompt: prompt,
           stream: false,
           options: {
-            temperature: 0.1, // Faible température pour plus de cohérence
+            temperature: 0.1,
             top_p: 0.9,
-            num_predict: 500
+            num_predict: 200  // Réduit pour plus de rapidité
           }
         })
       });
+      
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`Erreur Ollama: ${response.status}`);
@@ -61,8 +91,9 @@ export class LLMService {
     const prompt = this.buildOptimizationPrompt(existingQuery, optimization_goal);
     
     try {
-      const response = await fetch(`${this.OLLAMA_BASE_URL}/api/generate`, {
+      const response = await fetch(`${this.OLLAMA_BASE_URL}/generate`, {
         method: 'POST',
+        mode: 'cors',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -97,8 +128,9 @@ export class LLMService {
     const prompt = this.buildExplanationPrompt(results, query, country);
     
     try {
-      const response = await fetch(`${this.OLLAMA_BASE_URL}/api/generate`, {
+      const response = await fetch(`${this.OLLAMA_BASE_URL}/generate`, {
         method: 'POST',
+        mode: 'cors',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -232,7 +264,7 @@ Ton analyse:`;
     }
 
     // Si pas de bloc de code, cherche une requête SELECT directe
-    const selectRegex = /(SELECT\s+.*?)(?:\n\n|\n(?![A-Z\s])|\z)/is;
+    const selectRegex = /(SELECT\s+.*?)(?:\n\n|\n(?![A-Z\s])|$)/is;
     const selectMatch = response.match(selectRegex);
     
     if (selectMatch) {

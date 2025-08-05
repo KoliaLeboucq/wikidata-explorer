@@ -17,7 +17,7 @@ export const useGeoint = () => {
   const [mapData, setMapData] = useState([]);
 
   // Récupération des pays disponibles
-  const getCountries = async () => {
+  const getCountries = useCallback(async () => {
     try {
       const countryList = await SparqlService.getCountries();
       console.log('Pays récupérés:', countryList.length);
@@ -25,7 +25,7 @@ export const useGeoint = () => {
     } catch (error) {
       console.error('Erreur lors de la récupération des pays:', error);
     }
-  };
+  }, []);
 
   // Récupération des données GEOINT pour un pays
   const getCountryGeointData = useCallback(async (countryId, options = {}) => {
