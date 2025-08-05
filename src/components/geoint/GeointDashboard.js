@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Target, Users, Shield, Plane, Anchor, Zap, Loader2, MapPin } from 'lucide-react';
 import InteractiveMap from './InteractiveMap';
 import GeointConfig from './GeointConfig';
+import GeointChat from './GeointChat';
 import { useGeoint } from '../../hooks/useGeoint';
 
 const GeointDashboard = () => {
@@ -41,6 +42,13 @@ const GeointDashboard = () => {
       refreshCountryData({ limits, enabledTypes });
     }
   }, [selectedCountry, limits, enabledTypes, refreshCountryData]);
+
+  // Fonction pour exécuter une requête personnalisée depuis le chat
+  const handleExecuteCustomQuery = useCallback((sparqlQuery) => {
+    console.log('Exécution requête personnalisée:', sparqlQuery);
+    // TODO: Implémenter l'exécution de requêtes SPARQL personnalisées
+    // Cette fonction pourrait utiliser SparqlService.executeQuery directement
+  }, []);
 
   // Rafraîchir les données quand la configuration change
   useEffect(() => {
@@ -89,6 +97,15 @@ const GeointDashboard = () => {
         onLimitsChange={setLimits}
         enabledTypes={enabledTypes}
         onTypesChange={setEnabledTypes}
+      />
+
+      {/* Assistant IA GEOINT */}
+      <GeointChat
+        selectedCountry={selectedCountry}
+        countryData={countryData}
+        enabledTypes={enabledTypes}
+        limits={limits}
+        onExecuteQuery={handleExecuteCustomQuery}
       />
 
       {selectedCountry && (
